@@ -50,7 +50,41 @@ namespace Jakaria.SessionComponents
                 UpdateActionSparse?.Invoke();
             }
 
+            if (_timer % 60 == 0)
+            {
+                UpdateWaveActivity();
+            }
+
             UpdateAction?.Invoke();
+        }
+
+        private readonly List<IMyPlayer> _wavePlayers = new List<IMyPlayer>();
+
+        private void UpdateWaveActivity()
+        {
+            _wavePlayers.Clear();
+            MyAPIGateway.Players?.GetPlayers(_wavePlayers);
+
+            foreach (var water in Waters)
+            {
+                Vector3D center = water.Planet.PositionComp.GetPosition();
+                bool active = false;
+
+                foreach (var player in _wavePlayers)
+                {
+                    if (player?.Character == null && player?.Controller?.ControlledEntity == null)
+                        continue;
+
+                    double distanceToSurface = Vector3D.Distance(player.GetPosition(), center) - water.Radius;
+                    if (distanceToSurface <= WaterData.MaxWaveDistance)
+                    {
+                        active = true;
+                        break;
+                    }
+                }
+
+                water.WavesActive = active;
+            }
         }
 
         public WaterComponent GetWaterById(long id)

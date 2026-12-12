@@ -50,6 +50,10 @@ namespace Jakaria.Components
 
         public bool InScene;
 
+        public bool WavesActive = true;
+
+        public float WaveFactor = 1;
+
         public IVolumetricSimulation Volumetrics;
 
         public const float DEPTH_EPSILON = 0.001f;
@@ -126,6 +130,11 @@ namespace Jakaria.Components
 
             WaveTimer += Settings.WaveSpeed;
             TideTimer += Settings.TideSpeed / 1000f;
+
+            if (WavesActive)
+                WaveFactor = Math.Min(WaveFactor + (1f / 600f), 1f);
+            else
+                WaveFactor = Math.Max(WaveFactor - (1f / 600f), 0f);
 
             TideDirection.X = Math.Cos(TideTimer);
             TideDirection.Z = Math.Sin(TideTimer);
@@ -286,9 +295,9 @@ namespace Jakaria.Components
                 waveHeight += fluidDepth;
             }
 
-            if (Settings.WaveHeight != 0)
+            if (Settings.WaveHeight != 0 && WaveFactor > 0)
             {
-                double wave = FastNoiseLite.GetNoise(((localNormal * Radius) + (WaveTimer)) * (Settings.WaveScale)) * (Settings.WaveHeight * waveModifier.HeightMultiplier);
+                double wave = FastNoiseLite.GetNoise(((localNormal * Radius) + (WaveTimer)) * (Settings.WaveScale)) * (Settings.WaveHeight * waveModifier.HeightMultiplier * WaveFactor);
 
                 waveHeight += wave;
             }
@@ -310,12 +319,12 @@ namespace Jakaria.Components
 
         public Vector3 GetWaveVelocityLocal(Vector3D localNormal)
         {
-            if (Settings.WaveSpeed == 0 || Settings.WaveHeight == 0)
+            if (Settings.WaveSpeed == 0 || Settings.WaveHeight == 0 || WaveFactor <= 0)
                 return Vector3.Zero;
 
             Vector3D localPosition = (localNormal * Radius);
-            float h1 = (float)FastNoiseLite.GetNoise((localPosition + WaveTimer) * Settings.WaveScale) * Settings.WaveHeight;
-            float h2 = (float)FastNoiseLite.GetNoise((localPosition + (WaveTimer - Settings.WaveSpeed)) * Settings.WaveScale) * Settings.WaveHeight;
+            float h1 = (float)FastNoiseLite.GetNoise((localPosition + WaveTimer) * Settings.WaveScale) * Settings.WaveHeight * WaveFactor;
+            float h2 = (float)FastNoiseLite.GetNoise((localPosition + (WaveTimer - Settings.WaveSpeed)) * Settings.WaveScale) * Settings.WaveHeight * WaveFactor;
             //TODO, include volumetrics velocity by caching last frame's fluid height and current. Compare the difference to determine if it is flowing up or down
             return (Vector3)localNormal * ((h2 - h1) / (Settings.WaveSpeed / Settings.WaveScale));
         }

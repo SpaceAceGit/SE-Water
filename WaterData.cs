@@ -62,6 +62,7 @@ namespace Jakaria
 
         public const int MinWaterSplitRadius = 3; //The minimum radius the water can be. It will not split if it's less
         public const double MaxRenderDistance = 1000000; //Water surfaces further than this from the camera are not drawn
+        public const double MaxWaveDistance = 1000000; //Waves are only simulated when at least one player is within this distance of the surface
 
         //Sounds
         public static readonly MySoundPair EnvironmentUnderwaterSound = new MySoundPair("JUnderwater");
